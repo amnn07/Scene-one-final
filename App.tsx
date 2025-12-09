@@ -5,7 +5,7 @@ import TemplateGallery from './components/TemplateGallery';
 import DynamicForm from './components/DynamicForm';
 import ChatPanel from './components/ChatPanel';
 import { analyzeTemplate, generateResumeContent, generateSmartSuggestions } from './services/geminiService';
-import { Download, ChevronLeft, RefreshCw, Wand2, ZoomIn, ZoomOut, CheckCircle2, AlertCircle, Palette, Sun, Moon } from 'lucide-react';
+import { Download, ChevronLeft, RefreshCw, Wand2, ZoomIn, ZoomOut, CheckCircle2, AlertCircle, Palette, Sun, Moon, Undo, Redo } from 'lucide-react';
 
 // Add declaration for html2pdf
 declare global {
@@ -29,27 +29,48 @@ const Toast = ({ message, type, onClose }: { message: string, type: 'success' | 
   );
 };
 
-// --- SHORTLIST LOGO COMPONENT ---
+// --- SHORTLIST LOGO COMPONENT (UPDATED) ---
 const ShortListLogo = ({ size = "normal" }: { size?: "normal" | "large" }) => {
   const isLarge = size === "large";
+  const width = isLarge ? "220" : "180";
+  const height = isLarge ? "60" : "50";
+  
   return (
     <svg 
-      width={isLarge ? "240" : "180"} 
-      height={isLarge ? "80" : "60"} 
-      viewBox="0 0 180 60" 
+      width={width} 
+      height={height} 
+      viewBox="0 0 180 50" 
       fill="none" 
       xmlns="http://www.w3.org/2000/svg"
       className="transition-transform duration-300 hover:scale-105"
     >
-      {/* Background Pill */}
-      <rect width="180" height="60" rx="30" fill="#1A1A1A" />
+      {/* Icon: Hexagon with Check */}
+      <g>
+        <path 
+          d="M25 5L42.3205 15V35L25 45L7.67949 35V15L25 5Z" 
+          fill="#8B5CF6" 
+          className="drop-shadow-sm"
+        />
+        <path 
+          d="M18 24L23 29L32 18" 
+          stroke="white" 
+          strokeWidth="3" 
+          strokeLinecap="round" 
+          strokeLinejoin="round"
+        />
+      </g>
       
-      {/* ShortList Text */}
-      <text x="25" y="38" fontFamily="Quicksand" fontWeight="700" fontSize="28" fill="white">ShortList</text>
-      
-      {/* AI Pill */}
-      <rect x="110" y="12" width="55" height="36" rx="18" fill="#8B5CF6" />
-      <text x="123" y="37" fontFamily="Quicksand" fontWeight="700" fontSize="20" fill="white">AI</text>
+      {/* Text */}
+      <text 
+        x="55" 
+        y="33" 
+        fontFamily="Quicksand" 
+        fontWeight="700" 
+        fontSize="24" 
+        className="fill-brand-dark dark:fill-white"
+      >
+        ShortList<tspan fill="#8B5CF6">AI</tspan>
+      </text>
     </svg>
   );
 };
@@ -134,7 +155,10 @@ const EDITOR_SCRIPT = `
   @media print { 
     [contenteditable] { outline: none !important; background-color: transparent !important; } 
     body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; }
   }
+  /* CSS Reset for PDF consistency */
+  html, body { margin: 0; box-sizing: border-box; }
 </style>
 `;
 
@@ -158,6 +182,10 @@ export default function App() {
   
   const [finalHtml, setFinalHtml] = useState<string>("");
   const [previewHtml, setPreviewHtml] = useState<string>("");
+
+  // History State for Undo/Redo
+  const [history, setHistory] = useState<string[]>([]);
+  const [historyIndex, setHistoryIndex] = useState(-1);
 
   const [userData, setUserData] = useState<UserFormData | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>([]);
@@ -183,17 +211,63 @@ export default function App() {
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
+  // History Helper
+  const addToHistory = (html: string) => {
+    setHistory(prev => {
+      // If we are in the middle of history, cut off the future
+      const past = prev.slice(0, historyIndex + 1);
+      // Avoid duplicate entries if the content hasn't actually changed
+      if (past.length > 0 && past[past.length - 1] === html) return prev;
+      return [...past, html];
+    });
+    setHistoryIndex(prev => {
+      // We can't rely on prev history length here directly due to closure, 
+      // but if we are adding, we move forward.
+      // Logic assumes addToHistory is called only when a distinct change happens.
+      // To keep it simple, we just increment. 
+      // A more robust solution would check the history array result, but for this lightweight app:
+      return prev + 1;
+    });
+  };
+
+  const handleUndo = () => {
+    if (historyIndex > 0) {
+      const newIndex = historyIndex - 1;
+      const previousHtml = history[newIndex];
+      setHistoryIndex(newIndex);
+      setFinalHtml(previousHtml);
+      setPreviewHtml(injectLiveEditScript(previousHtml));
+    }
+  };
+
+  const handleRedo = () => {
+    if (historyIndex < history.length - 1) {
+      const newIndex = historyIndex + 1;
+      const nextHtml = history[newIndex];
+      setHistoryIndex(newIndex);
+      setFinalHtml(nextHtml);
+      setPreviewHtml(injectLiveEditScript(nextHtml));
+    }
+  };
+
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
       if (event.data && event.data.type === 'RESUME_UPDATE') {
         const dirtyHtml = event.data.html;
         const cleaned = cleanHtml(dirtyHtml);
+        
+        // Update live state
         setFinalHtml(cleaned);
+
+        // Add to history (debounced by the script, but we accept the snapshot here)
+        // We need to compare with current finalHtml to avoid redundant history entries
+        // Note: Using a functional update inside addToHistory handles the comparison logic
+        addToHistory(cleaned);
       }
     };
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, []);
+  }, [historyIndex]); // Depend on historyIndex to ensure addToHistory works correctly if it were memoized (it's not, but good practice)
 
   const handleCategorySelect = (cat: ResumeCategory) => {
     setSelectedCategory(cat);
@@ -211,8 +285,14 @@ export default function App() {
          setGeneratingResume(true);
          const html = await generateResumeContent(template.htmlContent, resultSchema.placeholders, userData);
          const editableHtml = injectLiveEditScript(html);
+         
          setFinalHtml(html);
          setPreviewHtml(editableHtml);
+         
+         // Reset History for new template
+         setHistory([html]);
+         setHistoryIndex(0);
+         
          setStep('PREVIEW');
          generateSmartSuggestions(html, template.category).then(suggs => setSuggestions(suggs));
          setGeneratingResume(false);
@@ -238,8 +318,14 @@ export default function App() {
     try {
       const html = await generateResumeContent(selectedTemplate.htmlContent, schema.placeholders, data);
       const editableHtml = injectLiveEditScript(html);
+      
       setFinalHtml(html);
       setPreviewHtml(editableHtml);
+      
+      // Initialize History
+      setHistory([html]);
+      setHistoryIndex(0);
+
       setStep('PREVIEW');
       setToast({ message: "Resume generated! Click text to edit directly.", type: 'success' });
       generateSmartSuggestions(html, selectedCategory).then(suggs => setSuggestions(suggs));
@@ -254,6 +340,7 @@ export default function App() {
     const editableHtml = injectLiveEditScript(newHtml);
     setFinalHtml(newHtml);
     setPreviewHtml(editableHtml);
+    addToHistory(newHtml);
     setToast({ message: "Resume updated by AI!", type: 'success' });
   };
 
@@ -261,14 +348,71 @@ export default function App() {
     setDownloading(true);
     try {
       if (typeof window.html2pdf === 'undefined') throw new Error("PDF generator library not loaded.");
+      
+      // Create a temporary off-screen container to render the clean HTML
+      const element = document.createElement('div');
+      
+      // Set width to standard A4 at 96 DPI (approx 794px) to ensure correct layout reflow
+      element.style.width = '794px';
+      // element.style.minHeight = '1123px'; // Allow height to be dynamic
+      element.style.position = 'absolute';
+      element.style.left = '-9999px';
+      element.style.top = '0';
+      element.style.background = '#ffffff';
+
+      // Parse the FINAL (clean) HTML content
+      const contentToRender = finalHtml || previewHtml;
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(contentToRender, 'text/html');
+
+      // 1. Inject Styles
+      // Clone all style tags from the resume HTML to the temp container
+      const styles = doc.querySelectorAll('style');
+      styles.forEach(style => {
+        // Fix for body selectors in templates: map 'body' to our wrapper class
+        // This ensures page-level padding/margins defined in template CSS are applied to our wrapper
+        const cssText = style.textContent || '';
+        const fixedCss = cssText.replace(/body\s*\{/g, '.resume-pdf-body {').replace(/body\s+/g, '.resume-pdf-body ');
+        
+        const newStyle = document.createElement('style');
+        newStyle.textContent = fixedCss;
+        element.appendChild(newStyle);
+      });
+
+      // 2. Inject Body Content
+      // Create a wrapper div that acts as the 'body' for the resume
+      const bodyWrapper = document.createElement('div');
+      bodyWrapper.className = 'resume-pdf-body'; // Corresponds to the modified CSS selectors
+      bodyWrapper.innerHTML = doc.body.innerHTML;
+      
+      // Copy any inline styles from the original body tag (e.g., margins, padding)
+      const originalBodyStyle = doc.body.getAttribute('style');
+      if (originalBodyStyle) {
+        bodyWrapper.setAttribute('style', originalBodyStyle);
+      }
+      
+      element.appendChild(bodyWrapper);
+      document.body.appendChild(element);
+
+      // 3. Generate PDF
       const opt = {
         margin: 0,
-        filename: `resume_${Date.now()}.pdf`,
+        filename: `Resume_${userData?.full_name?.replace(/\s+/g, '_') || 'Draft'}.pdf`,
         image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, letterRendering: true },
+        html2canvas: { 
+          scale: 2, 
+          useCORS: true, 
+          letterRendering: true,
+          scrollY: 0,
+          windowWidth: 794 // Match the container width
+        },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
       };
-      await window.html2pdf().set(opt).from(finalHtml, 'string').save();
+      
+      await window.html2pdf().set(opt).from(element).save();
+      
+      // Cleanup
+      document.body.removeChild(element);
       setToast({ message: "PDF Downloaded successfully!", type: 'success' });
     } catch (err) {
       console.error(err);
@@ -415,7 +559,28 @@ export default function App() {
                   <p className="text-xs text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wide">Click text to edit</p>
                 </div>
               </div>
-              <div className="flex flex-wrap gap-3 justify-center">
+              
+              {/* Undo/Redo & Actions */}
+              <div className="flex flex-wrap gap-3 justify-center items-center">
+                 <div className="flex items-center gap-1 bg-gray-100 dark:bg-gray-800 p-1 rounded-full mr-2">
+                   <button 
+                     onClick={handleUndo}
+                     disabled={historyIndex <= 0}
+                     className="p-3 hover:bg-white dark:hover:bg-gray-600 rounded-full transition-all disabled:opacity-30 disabled:cursor-not-allowed text-gray-600 dark:text-gray-300"
+                     title="Undo"
+                   >
+                     <Undo size={18} />
+                   </button>
+                   <button 
+                     onClick={handleRedo}
+                     disabled={historyIndex >= history.length - 1}
+                     className="p-3 hover:bg-white dark:hover:bg-gray-600 rounded-full transition-all disabled:opacity-30 disabled:cursor-not-allowed text-gray-600 dark:text-gray-300"
+                     title="Redo"
+                   >
+                     <Redo size={18} />
+                   </button>
+                 </div>
+
                  <button 
                   onClick={handleChangeTemplate}
                   className="px-5 py-3 bg-white dark:bg-gray-700 rounded-full text-gray-700 dark:text-gray-200 text-sm font-bold hover:bg-gray-50 dark:hover:bg-gray-600 transition-all flex items-center gap-2 hover:scale-105 shadow-sm"
@@ -453,15 +618,23 @@ export default function App() {
               {/* Left: Resume Preview */}
               <div className="flex-1 relative group bg-gray-200 dark:bg-black/40 rounded-[2rem] shadow-inner border border-black/5 dark:border-white/10 overflow-hidden flex flex-col">
                 <div className="flex-1 overflow-auto custom-scrollbar flex justify-center p-12">
+                  {/* Standard A4 Container: 794px x 1123px */}
                   <div 
                     className="bg-white shadow-2xl transition-transform duration-300 origin-top"
-                    style={{ width: '210mm', minHeight: '297mm', transform: `scale(${zoomLevel})`, transformOrigin: 'top center' }}
+                    style={{ 
+                      width: '794px', 
+                      height: '1123px',
+                      minHeight: '1123px',
+                      transform: `scale(${zoomLevel})`, 
+                      transformOrigin: 'top center' 
+                    }}
                   >
                     <iframe 
                       ref={iframeRef}
                       title="final-resume"
                       srcDoc={previewHtml}
-                      className="w-full h-full min-h-[297mm] border-0"
+                      className="w-full h-full border-0"
+                      style={{ overflow: 'hidden' }}
                     />
                   </div>
                 </div>

@@ -75,7 +75,8 @@ export const analyzeTemplate = async (htmlTemplate: string): Promise<ResumeSchem
         { key: "professional_summary", label: "Summary", type: PlaceholderType.LONG_TEXT, required: true },
         { key: "experience_list", label: "Work Experience", type: PlaceholderType.LIST, required: false },
         { key: "education_list", label: "Education", type: PlaceholderType.LIST, required: false },
-        { key: "skills_list", label: "Skills", type: PlaceholderType.LIST, required: false }
+        { key: "skills_list", label: "Skills", type: PlaceholderType.LIST, required: false },
+        { key: "projects_list", label: "Projects", type: PlaceholderType.LIST, required: false }
       ]
     };
   }
@@ -102,7 +103,10 @@ export const generateResumeContent = async (
     1. Take the provided HTML template.
     2. Take the User Data provided.
     3. Replace the placeholders in the HTML (e.g., {{key}}) with the User Data.
-    4. For 'list' type fields (like experience_list, skills_list), format the user's raw input into appropriate HTML for the template (e.g., using <div>, <ul>, <li> classes derived from the template context).
+    4. **CRITICAL FOR LISTS**: 
+       - The user input for lists (e.g., 'experience_list', 'education_list', 'projects_list') may be an ARRAY OF OBJECTS (containing keys like company, role, startDate, etc.) OR an array of strings.
+       - You MUST format these objects into the appropriate HTML list items corresponding to the template's style (e.g., using <div>, <ul>, <li>, <h3>, <span> classes derived from the template context).
+       - Ensure dates are formatted professionally (e.g., "2023-01-01" to "Jan 2023").
     5. Polish the content: Fix typos, improve phrasing to be professional and concise.
     6. Return ONLY the final, valid HTML string.
     
