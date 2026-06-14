@@ -1,5 +1,6 @@
 {
   "name": "ShortListAI",
   "description": "A professional, LLM-powered resume builder featuring distinct categories, dynamic templates, and intelligent content generation.",
-  "requestFramePermissions": []
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

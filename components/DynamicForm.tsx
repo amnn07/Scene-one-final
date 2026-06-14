@@ -7,11 +7,20 @@ interface DynamicFormProps {
   onSubmit: (data: UserFormData) => void;
   isGenerating: boolean;
   onBack: () => void;
+  initialData?: UserFormData | null;
+  onChange?: (data: UserFormData) => void;
 }
 
-const DynamicForm: React.FC<DynamicFormProps> = ({ placeholders, onSubmit, isGenerating, onBack }) => {
-  const [formData, setFormData] = useState<UserFormData>({});
+const DynamicForm: React.FC<DynamicFormProps> = ({ placeholders, onSubmit, isGenerating, onBack, initialData, onChange }) => {
+  const [formData, setFormData] = useState<UserFormData>(() => initialData || {});
   const [augmentedPlaceholders, setAugmentedPlaceholders] = useState<Placeholder[]>([]);
+
+  // Notify parent of form changes for real-time auto-saving
+  useEffect(() => {
+    if (onChange) {
+      onChange(formData);
+    }
+  }, [formData, onChange]);
 
   // Initialize and inject Projects section if missing, and SORT Name to top
   useEffect(() => {
@@ -323,6 +332,7 @@ const DynamicForm: React.FC<DynamicFormProps> = ({ placeholders, onSubmit, isGen
                     type="text"
                     autoComplete="off"
                     required={p.required}
+                    value={formData[p.key] || ''}
                     className="w-full px-6 py-3 bg-gray-50 dark:bg-gray-900/50 text-brand-dark dark:text-white rounded-full border-0 outline-none font-medium placeholder-gray-400"
                     placeholder={p.helper_text}
                     onChange={(e) => handleChange(p.key, e.target.value)}

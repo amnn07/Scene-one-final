@@ -3,42 +3,46 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ShortListAI</title>
+    <title>ShortListAI - Premium AI Resume Studio</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@350;400;500;600;700;800&family=Space+Grotesk:wght@400;500;650;700&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <script>
       tailwind.config = {
         darkMode: 'class',
         theme: {
           extend: {
             fontFamily: {
-              sans: ['Quicksand', 'sans-serif'], // Friendly, rounded font
-              body: ['Inter', 'sans-serif'], // Readable body font
+              sans: ['Outfit', 'sans-serif'], // Premium Sans Heading
+              display: ['Space Grotesk', 'sans-serif'], // Display styling
+              body: ['Inter', 'sans-serif'], // Clean body copy
+              mono: ['JetBrains Mono', 'monospace'],
             },
             colors: {
-              ivory: '#FFFFF0',
+              ivory: '#FAF9F6', // Pristine off-white
               brand: {
-                dark: '#1A1A1A', // Deep Charcoal
-                purple: '#8B5CF6', // Soft Rich Purple
+                dark: '#0B0F19', // Modern Dark Navy/Charcoal
+                navy: '#111827',
+                purple: '#7C3AED', // Vivid Premium Purple
                 purpleLight: '#DDD6FE',
-                purpleDark: '#6D28D9',
-                surface: '#F8F8F8', // Off-white
+                purpleDark: '#5B21B6',
+                surface: '#F9FAFB',
               }
             },
             animation: {
               'float': 'float 6s ease-in-out infinite',
               'float-delayed': 'float 6s ease-in-out 3s infinite',
               'wiggle': 'wiggle 1s ease-in-out infinite',
-              'blob': 'blob 7s infinite',
-              'fade-in-up': 'fadeInUp 0.5s ease-out forwards',
-              'scale-in': 'scaleIn 0.3s ease-out forwards',
-              'slide-in-right': 'slideInRight 0.3s ease-out forwards',
+              'blob': 'blob 10s infinite',
+              'fade-in-up': 'fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+              'scale-in': 'scaleIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+              'slide-in-right': 'slideInRight 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+              'shimmer': 'shimmer 2.5s infinite linear',
             },
             keyframes: {
               float: {
                 '0%, 100%': { transform: 'translateY(0)' },
-                '50%': { transform: 'translateY(-10px)' },
+                '50%': { transform: 'translateY(-12px)' },
               },
               wiggle: {
                 '0%, 100%': { transform: 'rotate(-1deg)' },
@@ -46,21 +50,24 @@
               },
               blob: {
                 '0%': { transform: 'translate(0px, 0px) scale(1)' },
-                '33%': { transform: 'translate(30px, -50px) scale(1.1)' },
-                '66%': { transform: 'translate(-20px, 20px) scale(0.9)' },
+                '33%': { transform: 'translate(40px, -40px) scale(1.15)' },
+                '66%': { transform: 'translate(-30px, 30px) scale(0.85)' },
                 '100%': { transform: 'translate(0px, 0px) scale(1)' },
               },
               fadeInUp: {
-                '0%': { opacity: '0', transform: 'translateY(20px)' },
+                '0%': { opacity: '0', transform: 'translateY(30px)' },
                 '100%': { opacity: '1', transform: 'translateY(0)' },
               },
               scaleIn: {
-                '0%': { opacity: '0', transform: 'scale(0.95)' },
+                '0%': { opacity: '0', transform: 'scale(0.96)' },
                 '100%': { opacity: '1', transform: 'scale(1)' },
               },
               slideInRight: {
-                '0%': { opacity: '0', transform: 'translateX(-10px)' },
+                '0%': { opacity: '0', transform: 'translateX(30px)' },
                 '100%': { opacity: '1', transform: 'translateX(0)' },
+              },
+              shimmer: {
+                '100%': { transform: 'translateX(100%)' }
               }
             }
           }
@@ -76,50 +83,78 @@
       }
     </script>
     <style>
-      body { font-family: 'Quicksand', sans-serif; }
+      body { font-family: 'Outfit', sans-serif; }
       
-      /* Background Blobs */
+      /* Background Blobs with glass vibes */
       .bg-blob {
         position: absolute;
-        filter: blur(80px);
-        opacity: 0.4;
+        filter: blur(100px);
+        opacity: 0.35;
         z-index: -1;
         border-radius: 50%;
-        animation: blob 10s infinite;
+        animation: blob 12s infinite;
       }
-      .dark .bg-blob { opacity: 0.15; }
+      .dark .bg-blob { opacity: 0.12; }
 
-      /* Custom scrollbar */
+      /* Custom premium scrollbar */
       .custom-scrollbar::-webkit-scrollbar {
-        width: 8px;
-        height: 8px;
+        width: 6px;
+        height: 6px;
       }
       .custom-scrollbar::-webkit-scrollbar-track {
         background: transparent;
       }
       .custom-scrollbar::-webkit-scrollbar-thumb {
-        background: #cbd5e1;
+        background: #e2e8f0;
         border-radius: 10px;
+        border: 1px solid transparent;
       }
       .dark .custom-scrollbar::-webkit-scrollbar-thumb {
+        background: #374151;
+      }
+      .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+        background: #cbd5e1;
+      }
+      .dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
         background: #4b5563;
       }
 
       /* Transitions */
       .transition-theme {
         transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, transform, box-shadow;
-        transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-        transition-duration: 300ms;
+        transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+        transition-duration: 400ms;
       }
 
       .glass-panel {
-        background: rgba(255, 255, 255, 0.7);
-        backdrop-filter: blur(12px);
-        border: 1px solid rgba(255, 255, 255, 0.5);
+        background: rgba(255, 255, 255, 0.75);
+        backdrop-filter: blur(16px);
+        border: 1px solid rgba(255, 255, 255, 0.6);
       }
       .dark .glass-panel {
-        background: rgba(26, 26, 26, 0.7);
-        border: 1px solid rgba(255, 255, 255, 0.05);
+        background: rgba(11, 15, 25, 0.7);
+        border: 1px solid rgba(255, 255, 255, 0.04);
+        backdrop-filter: blur(16px);
+      }
+
+      .glass-card {
+        background: rgba(255, 255, 255, 0.6);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.4);
+      }
+      .dark .glass-card {
+        background: rgba(17, 24, 39, 0.45);
+        border: 1px solid rgba(255, 255, 255, 0.03);
+      }
+
+      /* Clean subtle accent gradients */
+      .glow-border:hover {
+        box-shadow: 0 0 25px rgba(124, 58, 237, 0.15);
+        border-color: rgba(124, 58, 237, 0.3);
+      }
+      .dark .glow-border:hover {
+        box-shadow: 0 0 25px rgba(124, 58, 237, 0.25);
+        border-color: rgba(124, 58, 237, 0.5);
       }
     </style>
   <script type="importmap">
@@ -133,8 +168,10 @@
   }
 }
 </script>
+<link rel="stylesheet" href="/index.css">
 </head>
   <body class="bg-ivory dark:bg-brand-dark transition-theme overflow-x-hidden">
     <div id="root"></div>
-  </body>
+  <script type="module" src="/index.tsx"></script>
+</body>
 </html>
